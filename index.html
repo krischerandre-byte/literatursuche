@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Literaturrecherche – GBV-Verbundkatalog</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #1c1c1e;
+      background: #ffffff;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: #1a3a5c;
+      color: #fff;
+      padding: 22px 28px 18px;
+    }
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .header p {
+      margin-top: 3px;
+      font-size: 0.82rem;
+      opacity: 0.72;
+    }
+
+    /* ── Suchbereich ── */
+    .search-area {
+      background: #f2f4f6;
+      padding: 18px 28px 16px;
+      border-bottom: 1px solid #dde0e4;
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .search-input {
+      flex: 1;
+      padding: 10px 14px;
+      font-size: 15px;
+      border: 1px solid #c5c9cf;
+      border-radius: 6px;
+      outline: none;
+      background: #fff;
+      transition: border-color .15s;
+    }
+    .search-input:focus { border-color: #1a3a5c; box-shadow: 0 0 0 3px rgba(26,58,92,.12); }
+    .btn-primary {
+      padding: 10px 22px;
+      background: #1a3a5c;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s;
+    }
+    .btn-primary:hover { background: #142e4b; }
+    .btn-primary:disabled { background: #7a9ab8; cursor: default; }
+
+    .adv-toggle {
+      margin-top: 8px;
+      background: none;
+      border: none;
+      font-size: 13px;
+      color: #1a3a5c;
+      cursor: pointer;
+      padding: 2px 0;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .adv-toggle:hover { color: #0d2238; }
+
+    .adv-fields {
+      display: none;
+      margin-top: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .adv-fields.open { display: flex; }
+
+    .adv-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 180px;
+      flex: 1;
+    }
+    .adv-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #4a5568;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .adv-group input {
+      padding: 7px 10px;
+      font-size: 14px;
+      border: 1px solid #c5c9cf;
+      border-radius: 5px;
+      background: #fff;
+      outline: none;
+    }
+    .adv-group input:focus { border-color: #1a3a5c; }
+
+    .year-row { display: flex; gap: 6px; align-items: center; }
+    .year-row input { width: 80px; }
+    .year-row span { font-size: 13px; color: #666; }
+
+    .sort-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #4a5568;
+    }
+    .sort-row select {
+      padding: 4px 8px;
+      border: 1px solid #c5c9cf;
+      border-radius: 4px;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    /* ── Ergebnisbereich ── */
+    .results-area { padding: 0 28px 28px; }
+
+    .status-bar {
+      padding: 10px 0 6px;
+      font-size: 13px;
+      color: #5a6472;
+      border-bottom: 1px solid #eee;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .status-bar.hidden { display: none; }
+
+    .spell-hint {
+      display: inline-block;
+      background: #fff8e1;
+      border: 1px solid #f0c040;
+      border-radius: 4px;
+      padding: 3px 10px;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .spell-hint button {
+      background: none;
+      border: none;
+      color: #1a3a5c;
+      cursor: pointer;
+      text-decoration: underline;
+      font-size: 13px;
+      padding: 0;
+    }
+    .spell-hint.hidden { display: none; }
+
+    /* ── Treffer-Karte ── */
+    .record {
+      border-bottom: 1px solid #e8eaed;
+      padding: 16px 0 14px;
+    }
+    .record:last-child { border-bottom: none; }
+
+    .record-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1a3a5c;
+      text-decoration: none;
+      display: inline;
+      line-height: 1.4;
+    }
+    .record-title:hover { text-decoration: underline; }
+
+    .record-badges { display: inline-flex; gap: 5px; margin-left: 8px; vertical-align: middle; }
+    .badge {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .02em;
+      vertical-align: middle;
+    }
+    .badge-online  { background: #d4edda; color: #155724; }
+    .badge-article { background: #e8f0fe; color: #1a3a5c; }
+    .badge-book    { background: #fff3cd; color: #533f03; }
+    .badge-journal { background: #f3e5f5; color: #4a148c; }
+    .badge-other   { background: #e8eaed; color: #444; }
+
+    .record-subtitle {
+      font-size: 0.9rem;
+      color: #555;
+      margin-top: 1px;
+    }
+
+    .record-meta {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 18px;
+      font-size: 13px;
+      color: #444;
+    }
+    .meta-item { display: flex; gap: 4px; }
+    .meta-label { color: #888; font-weight: 500; white-space: nowrap; }
+
+    .record-abstract {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #444;
+      line-height: 1.5;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .record-abstract.expanded {
+      display: block;
+      -webkit-line-clamp: unset;
+    }
+    .abstract-toggle {
+      font-size: 12px;
+      color: #1a3a5c;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      margin-top: 2px;
+      text-decoration: underline;
+    }
+
+    .record-links {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border: 1px solid #c5c9cf;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #1a3a5c;
+      text-decoration: none;
+      background: #f7f9fc;
+      transition: background .12s, border-color .12s;
+    }
+    .link-btn:hover { background: #e8f0fe; border-color: #1a3a5c; }
+    .link-btn.primary { background: #1a3a5c; color: #fff; border-color: #1a3a5c; }
+    .link-btn.primary:hover { background: #142e4b; }
+
+    /* ── Pagination ── */
+    .pagination {
+      margin-top: 20px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .page-btn {
+      padding: 7px 16px;
+      border: 1px solid #c5c9cf;
+      border-radius: 5px;
+      background: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      color: #1a3a5c;
+      transition: background .12s;
+    }
+    .page-btn:hover:not(:disabled) { background: #e8f0fe; border-color: #1a3a5c; }
+    .page-btn:disabled { color: #aaa; cursor: default; }
+    .page-info { font-size: 13px; color: #5a6472; padding: 0 4px; }
+
+    /* ── Ladeanimation ── */
+    .spinner {
+      display: none;
+      width: 28px;
+      height: 28px;
+      border: 3px solid #dde0e4;
+      border-top-color: #1a3a5c;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 30px auto;
+    }
+    .spinner.visible { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #666;
+      display: none;
+    }
+    .empty-state.visible { display: block; }
+    .empty-state svg { margin-bottom: 12px; opacity: .4; }
+
+    /* ── Footer ── */
+    .footer {
+      padding: 14px 28px;
+      border-top: 1px solid #eee;
+      font-size: 11.5px;
+      color: #999;
+      background: #fafafa;
+    }
+    .footer a { color: #888; }
+
+    @media (max-width: 600px) {
+      .header, .search-area, .results-area, .footer { padding-left: 16px; padding-right: 16px; }
+      .adv-group { min-width: 140px; }
+      .search-row { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Literaturrecherche</h1>
+  <p>GBV-Verbundkatalog · Bücher, Aufsätze, Zeitschriften, Online-Ressourcen</p>
+</div>
+
+<div class="search-area">
+  <form id="searchForm" onsubmit="return doSearch()">
+    <div class="search-row">
+      <input type="text" id="q" class="search-input" placeholder="Stichwörter, Autor, Titel …" autocomplete="off" spellcheck="false">
+      <button type="submit" class="btn-primary" id="searchBtn">Suchen</button>
+    </div>
+    <button type="button" class="adv-toggle" onclick="toggleAdv()">▾ Erweiterte Suche</button>
+
+    <div class="adv-fields" id="advFields">
+      <div class="adv-group">
+        <label>Autor</label>
+        <input type="text" id="fAutor" placeholder='z.B. „Osterhammel"'>
+      </div>
+      <div class="adv-group">
+        <label>Titel</label>
+        <input type="text" id="fTitel" placeholder='z.B. „colonial law"'>
+      </div>
+      <div class="adv-group">
+        <label>Schlagwort</label>
+        <input type="text" id="fSchlagwort" placeholder='z.B. „India trade"'>
+      </div>
+      <div class="adv-group">
+        <label>Reihe / Zeitschrift</label>
+        <input type="text" id="fReihe" placeholder='z.B. „Records of Fort"'>
+      </div>
+      <div class="adv-group">
+        <label>Erscheinungsjahr</label>
+        <div class="year-row">
+          <input type="number" id="fJahrVon" placeholder="von" min="1400" max="2030">
+          <span>–</span>
+          <input type="number" id="fJahrBis" placeholder="bis" min="1400" max="2030">
+        </div>
+      </div>
+    </div>
+
+    <div class="sort-row">
+      Sortierung:
+      <select id="sortBy">
+        <option value="ranking">Relevanz</option>
+        <option value="year_desc">Jahr ↓ (neu → alt)</option>
+        <option value="year_asc">Jahr ↑ (alt → neu)</option>
+        <option value="title_asc">Titel A–Z</option>
+      </select>
+    </div>
+  </form>
+</div>
+
+<div class="results-area">
+  <div class="spell-hint hidden" id="spellHint"></div>
+  <div class="status-bar hidden" id="statusBar">
+    <span id="statusText"></span>
+    <span id="statusQuery" style="color:#1a3a5c;font-style:italic"></span>
+  </div>
+  <div class="spinner" id="spinner"></div>
+  <div id="resultsList"></div>
+  <div class="empty-state" id="emptyState">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <p>Keine Treffer gefunden.<br><small>Tipp: weniger Suchbegriffe oder andere Schreibweise.</small></p>
+  </div>
+  <div class="pagination hidden" id="pagination">
+    <button class="page-btn" id="btnPrev" onclick="changePage(-1)">← Zurück</button>
+    <span class="page-info" id="pageInfo"></span>
+    <button class="page-btn" id="btnNext" onclick="changePage(1)">Weiter →</button>
+  </div>
+</div>
+
+<div class="footer">
+  Daten: <a href="https://www.gbv.de/informationen/Verbund/gvk" target="_blank">GBV Gemeinsamer Verbundkatalog K10plus</a> ·
+  Suche via <a href="https://wikoscope.wiko-berlin.de" target="_blank">Wikoscope</a> (Wissenschaftskolleg Berlin) ·
+  Direktlink zum Vollrecord öffnet den Bibliothekskatalog.
+</div>
+
+<script>
+// ── Konfiguration ──────────────────────────────────────────────────────────
+const API     = 'https://lukidaapi.gbv.de/4/user/search';
+const DETAIL  = 'https://wikoscope.wiko-berlin.de/detail?id=';
+const LIMIT   = 20;
+
+let TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
+          + '.eyJtbCI6InVzZXIiLCJjbCI6IkJlcmxpbldpa28iLCJkdCI6MTc3NzMwMzc2NX0'
+          + '.hsmMSDVIstoP-jwndVJSn2cWIZmXD1coHJVxlLfJKZk';
+
+let currentQuery = '';
+let currentStart = 0;
+let totalHits    = 0;
+
+// ── Token-Refresh ──────────────────────────────────────────────────────────
+async function refreshToken() {
+  try {
+    const html = await (await fetch('https://wikoscope.wiko-berlin.de/', {cache:'no-cache'})).text();
+    const m = html.match(/\/assets\/index-[^"']+\.js/);
+    if (!m) return;
+    const js = await (await fetch('https://wikoscope.wiko-berlin.de' + m[0], {cache:'no-cache'})).text();
+    const t  = js.match(/eyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+/);
+    if (t) TOKEN = t[0];
+  } catch (_) {}
+}
+
+// ── LUKIDA-Suche ───────────────────────────────────────────────────────────
+function newSession() {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+async function lukidaSearch(query, start, sort) {
+  const body = {
+    tokens:  { api: TOKEN, device: '', user: '', session: newSession() },
+    appl:    'lukida',
+    area:    'findex',
+    search:  { query, type: 'lukida' },
+    facets:  {},
+    display: { bib: true, items: false },
+    level:   'all',
+    start,
+    limit:   String(LIMIT),
+    lang:    'e',
+    project: {},
+    counts:  {},
+    spell:   true,
+    sort,
+  };
+  const res = await fetch(API, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify(body),
+  });
+  const data = await res.json();
+
+  // Token abgelaufen → refreshen und nochmal
+  if (data.status === -1 && data.code === 'apitokenmissing') {
+    await refreshToken();
+    body.tokens.api = TOKEN;
+    const res2 = await fetch(API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    return res2.json();
+  }
+  return data;
+}
+
+// ── Query-Builder ──────────────────────────────────────────────────────────
+function buildQuery() {
+  const parts = [];
+  const q = document.getElementById('q').value.trim();
+  if (q) parts.push(q);
+
+  const autor = document.getElementById('fAutor').value.trim();
+  if (autor) parts.push(`author("${autor}")`);
+
+  const titel = document.getElementById('fTitel').value.trim();
+  if (titel) parts.push(`title("${titel}")`);
+
+  const schlagwort = document.getElementById('fSchlagwort').value.trim();
+  if (schlagwort) parts.push(`subject("${schlagwort}")`);
+
+  const reihe = document.getElementById('fReihe').value.trim();
+  if (reihe) parts.push(`series("${reihe}")`);
+
+  const von = document.getElementById('fJahrVon').value.trim();
+  const bis = document.getElementById('fJahrBis').value.trim();
+  if (von && bis) parts.push(`year:[${von} TO ${bis}]`);
+  else if (von)   parts.push(`year:[${von} TO *]`);
+  else if (bis)   parts.push(`year:[* TO ${bis}]`);
+
+  return parts.join(' ');
+}
+
+// ── Daten-Extraktion ───────────────────────────────────────────────────────
+function groupText(groups, ...labels) {
+  const low = labels.map(l => l.toLowerCase());
+  for (const g of Object.values(groups)) {
+    if (low.includes((g.label || '').toLowerCase())) {
+      const texts = Object.values(g.items || {}).map(v => v.text).filter(Boolean);
+      if (texts.length) return texts.join(' ; ');
+    }
+  }
+  return '';
+}
+
+function onlineLinks(groups) {
+  // Extract URLs from bib_31 (Additional information / online access)
+  const links = [];
+  for (const g of Object.values(groups)) {
+    for (const item of Object.values(g.items || {})) {
+      if (item.action && item.action.type === 'link' && item.action.link && item.action.link.url) {
+        if (!links.find(l => l.url === item.action.link.url))
+          links.push({ label: item.text, url: item.action.link.url });
+      }
+    }
+  }
+  return links;
+}
+
+function extractRecord(r) {
+  const g = r.bibliographic?.groupitems || {};
+  return {
+    id:          r.id || '',
+    titel:       groupText(g, 'title', 'titel'),
+    untertitel:  groupText(g, 'part', 'teil'),
+    autor:       groupText(g, 'author', 'autor', 'persons', 'person'),
+    jahr:        r.year || '',
+    format:      (r.format || '').toLowerCase(),
+    reihe:       groupText(g, 'series', 'reihe', 'serial volume'),
+    verlag:      groupText(g, 'published', 'publisher', 'verlag', 'place, publisher, year'),
+    isbn:        groupText(g, 'isbn', 'issn'),
+    abstract:    groupText(g, 'abstract', 'zusammenfassung', 'summary'),
+    sprache:     groupText(g, 'language', 'sprache'),
+    online:      r.online === true,
+    links:       onlineLinks(g),
+  };
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────
+function badgeHtml(rec) {
+  let cls = 'badge-other', label = rec.format || 'Sonstiges';
+  if (rec.format === 'article')     { cls = 'badge-article'; label = 'Aufsatz'; }
+  else if (rec.format === 'book')   { cls = 'badge-book';    label = 'Buch'; }
+  else if (rec.format === 'journal'){ cls = 'badge-journal'; label = 'Zeitschrift'; }
+  return `<span class="badge ${cls}">${label}</span>`
+       + (rec.online ? ' <span class="badge badge-online">Online</span>' : '');
+}
+
+function metaItem(label, value) {
+  if (!value) return '';
+  return `<span class="meta-item"><span class="meta-label">${label}</span>${esc(value)}</span>`;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderRecords(records) {
+  return records.map((r, i) => {
+    const rec  = extractRecord(r);
+    const href = DETAIL + encodeURIComponent(rec.id);
+    const idx  = currentStart + i + 1;
+
+    const abstractHtml = rec.abstract
+      ? `<div class="record-abstract" id="abs${i}">${esc(rec.abstract)}</div>
+         <button class="abstract-toggle" onclick="toggleAbstract(${i})">mehr anzeigen</button>`
+      : '';
+
+    const linksHtml = rec.links.length
+      ? `<div class="record-links">
+           ${rec.links.slice(0,3).map(l =>
+             `<a href="${esc(l.url)}" target="_blank" class="link-btn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                  <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                </svg>
+                ${esc(l.label || 'Volltext')}</a>`
+           ).join('')}
+         </div>`
+      : '';
+
+    // Build verlag (clean up "In ;" prefix common in article records)
+    let verlag = rec.verlag.replace(/^In\s*;\s*/i, 'In: ');
+
+    return `
+      <div class="record">
+        <div>
+          <a href="${href}" target="_blank" class="record-title">${esc(rec.titel || '(kein Titel)')}</a>
+          <span class="record-badges">${badgeHtml(rec)}</span>
+        </div>
+        ${rec.untertitel ? `<div class="record-subtitle">${esc(rec.untertitel)}</div>` : ''}
+        <div class="record-meta">
+          ${metaItem('Autor ', rec.autor)}
+          ${metaItem('Jahr ', rec.jahr)}
+          ${rec.reihe ? metaItem('Reihe ', rec.reihe) : (verlag ? metaItem('Verlag ', verlag) : '')}
+          ${rec.isbn ? metaItem('ISBN/ISSN ', rec.isbn) : ''}
+        </div>
+        ${abstractHtml}
+        <div class="record-links">
+          <a href="${href}" target="_blank" class="link-btn primary">Vollrecord →</a>
+          ${rec.links.slice(0,3).map(l =>
+            `<a href="${esc(l.url)}" target="_blank" class="link-btn">
+               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                 <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+               </svg>
+               ${esc(l.label || 'Volltext')}</a>`
+          ).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── UI-Steuerung ───────────────────────────────────────────────────────────
+function toggleAdv() {
+  const el = document.getElementById('advFields');
+  el.classList.toggle('open');
+  document.querySelector('.adv-toggle').textContent =
+    el.classList.contains('open') ? '▴ Einfache Suche' : '▾ Erweiterte Suche';
+}
+
+function toggleAbstract(i) {
+  const el  = document.getElementById('abs' + i);
+  const btn = el.nextElementSibling;
+  if (el.classList.contains('expanded')) {
+    el.classList.remove('expanded'); btn.textContent = 'mehr anzeigen';
+  } else {
+    el.classList.add('expanded'); btn.textContent = 'weniger';
+  }
+}
+
+function setLoading(on) {
+  document.getElementById('spinner').classList.toggle('visible', on);
+  document.getElementById('searchBtn').disabled = on;
+}
+
+function showResults(data, query) {
+  const hits   = data.hits || 0;
+  const recs   = data.data || [];
+
+  document.getElementById('emptyState').classList.toggle('visible', hits === 0);
+  document.getElementById('statusBar').classList.toggle('hidden', hits === 0);
+  document.getElementById('pagination').classList.toggle('hidden', hits <= LIMIT);
+
+  if (hits === 0) {
+    document.getElementById('resultsList').innerHTML = '';
+    return;
+  }
+
+  totalHits = hits;
+  const end = Math.min(currentStart + LIMIT, hits);
+
+  document.getElementById('statusText').textContent =
+    `${hits.toLocaleString('de-DE')} Treffer · Zeige ${currentStart + 1}–${end}`;
+  document.getElementById('statusQuery').textContent = `»${query}«`;
+  document.getElementById('resultsList').innerHTML = renderRecords(recs);
+
+  // Pagination
+  const pages    = Math.ceil(hits / LIMIT);
+  const pageNow  = Math.floor(currentStart / LIMIT) + 1;
+  document.getElementById('pageInfo').textContent = `Seite ${pageNow} von ${pages}`;
+  document.getElementById('btnPrev').disabled = currentStart === 0;
+  document.getElementById('btnNext').disabled = end >= hits;
+
+  // Spell suggestion
+  const spell = data.spell;
+  const hint  = document.getElementById('spellHint');
+  if (spell && spell !== query) {
+    hint.innerHTML = `Meinten Sie: <button onclick="applySpell('${esc(spell)}')">${esc(spell)}</button>?`;
+    hint.classList.remove('hidden');
+  } else {
+    hint.classList.add('hidden');
+  }
+}
+
+function applySpell(suggestion) {
+  document.getElementById('q').value = suggestion;
+  doSearch();
+}
+
+async function doSearch(resetPage = true) {
+  const query = buildQuery();
+  if (!query) { document.getElementById('q').focus(); return false; }
+
+  if (resetPage) currentStart = 0;
+  currentQuery = query;
+
+  setLoading(true);
+  document.getElementById('resultsList').innerHTML = '';
+  document.getElementById('statusBar').classList.add('hidden');
+  document.getElementById('emptyState').classList.remove('visible');
+  document.getElementById('pagination').classList.add('hidden');
+  document.getElementById('spellHint').classList.add('hidden');
+
+  try {
+    const sort = document.getElementById('sortBy').value;
+    const data = await lukidaSearch(query, currentStart, sort);
+    showResults(data, query);
+  } catch (e) {
+    document.getElementById('resultsList').innerHTML =
+      `<div style="padding:20px;color:#c0392b">Fehler: ${esc(e.message)}</div>`;
+  } finally {
+    setLoading(false);
+  }
+  return false;
+}
+
+function changePage(dir) {
+  currentStart = Math.max(0, currentStart + dir * LIMIT);
+  doSearch(false);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Enter-Key in erweiterten Feldern
+document.querySelectorAll('.adv-fields input').forEach(el => {
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+});
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Literaturrecherche – GBV-Verbundkatalog</title>
+  <title>Literaturrecherche – GBV · OpenAlex · JSTOR</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -31,6 +31,27 @@
       font-size: 0.82rem;
       opacity: 0.72;
     }
+
+    /* ── Tab-Streifen ── */
+    .tab-strip {
+      display: flex;
+      margin-bottom: 14px;
+      border-bottom: 2px solid #dde0e4;
+    }
+    .tab-btn {
+      padding: 9px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      cursor: pointer;
+      color: #5a6472;
+      transition: color .15s, border-color .15s;
+    }
+    .tab-btn.active  { color: #1a3a5c; border-bottom-color: #1a3a5c; }
+    .tab-btn:hover   { color: #1a3a5c; }
 
     /* ── Suchbereich ── */
     .search-area {
@@ -66,7 +87,7 @@
       white-space: nowrap;
       transition: background .15s;
     }
-    .btn-primary:hover { background: #142e4b; }
+    .btn-primary:hover    { background: #142e4b; }
     .btn-primary:disabled { background: #7a9ab8; cursor: default; }
 
     .adv-toggle {
@@ -134,6 +155,39 @@
       background: #fff;
     }
 
+    /* ── JSTOR/BASE-Leiste ── */
+    .jstor-bar {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid #dde0e4;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #4a5568;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .jstor-bar.visible { display: flex; }
+    .jstor-bar span { font-weight: 500; }
+    .deep-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid;
+      text-decoration: none;
+      transition: opacity .12s;
+    }
+    .deep-btn:hover { opacity: .82; }
+    .deep-btn-jstor { background: #8B0000; color: #fff; border-color: #8B0000; }
+    .deep-btn-base  { background: #004B87; color: #fff; border-color: #004B87; }
+
     /* ── Ergebnisbereich ── */
     .results-area { padding: 0 28px 28px; }
 
@@ -187,8 +241,14 @@
       line-height: 1.4;
     }
     .record-title:hover { text-decoration: underline; }
+    .record-title-plain {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1c1c1e;
+      line-height: 1.4;
+    }
 
-    .record-badges { display: inline-flex; gap: 5px; margin-left: 8px; vertical-align: middle; }
+    .record-badges { display: inline-flex; gap: 5px; margin-left: 8px; vertical-align: middle; flex-wrap: wrap; }
     .badge {
       display: inline-block;
       padding: 1px 7px;
@@ -202,6 +262,8 @@
     .badge-article { background: #e8f0fe; color: #1a3a5c; }
     .badge-book    { background: #fff3cd; color: #533f03; }
     .badge-journal { background: #f3e5f5; color: #4a148c; }
+    .badge-jstor   { background: #8B0000; color: #fff; }
+    .badge-oa      { background: #d4edda; color: #155724; }
     .badge-other   { background: #e8eaed; color: #444; }
 
     .record-subtitle {
@@ -265,11 +327,16 @@
       background: #f7f9fc;
       transition: background .12s, border-color .12s;
     }
-    .link-btn:hover { background: #e8f0fe; border-color: #1a3a5c; }
-    .link-btn.primary { background: #1a3a5c; color: #fff; border-color: #1a3a5c; }
+    .link-btn:hover         { background: #e8f0fe; border-color: #1a3a5c; }
+    .link-btn.primary       { background: #1a3a5c; color: #fff; border-color: #1a3a5c; }
     .link-btn.primary:hover { background: #142e4b; }
+    .link-btn.btn-jstor     { background: #8B0000; color: #fff; border-color: #8B0000; }
+    .link-btn.btn-jstor:hover { background: #6a0000; }
+    .link-btn.btn-oa        { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+    .link-btn.btn-oa:hover  { background: #b8dfc5; }
 
     /* ── Pagination ── */
+    .pagination.hidden { display: none; }
     .pagination {
       margin-top: 20px;
       display: flex;
@@ -336,45 +403,54 @@
 
 <div class="header">
   <h1>Literaturrecherche</h1>
-  <p>GBV-Verbundkatalog · Bücher, Aufsätze, Zeitschriften, Online-Ressourcen</p>
+  <p>GBV-Verbundkatalog · OpenAlex · JSTOR · BASE — Bücher, Aufsätze, Zeitschriften, Online-Ressourcen</p>
 </div>
 
 <div class="search-area">
-  <form id="searchForm" onsubmit="return doSearch()">
+  <div class="tab-strip">
+    <button class="tab-btn active" id="tab-bib"     onclick="switchTab('bib')">📚 Bücher &amp; Bestände</button>
+    <button class="tab-btn"        id="tab-artikel" onclick="switchTab('artikel')">📄 Aufsätze &amp; Artikel</button>
+  </div>
+
+  <form id="searchForm" onsubmit="event.preventDefault(); doSearch();">
     <div class="search-row">
       <input type="text" id="q" class="search-input" placeholder="Stichwörter, Autor, Titel …" autocomplete="off" spellcheck="false">
       <button type="submit" class="btn-primary" id="searchBtn">Suchen</button>
     </div>
-    <button type="button" class="adv-toggle" onclick="toggleAdv()">▾ Erweiterte Suche</button>
 
-    <div class="adv-fields" id="advFields">
-      <div class="adv-group">
-        <label>Autor</label>
-        <input type="text" id="fAutor" placeholder='z.B. „Osterhammel"'>
-      </div>
-      <div class="adv-group">
-        <label>Titel</label>
-        <input type="text" id="fTitel" placeholder='z.B. „colonial law"'>
-      </div>
-      <div class="adv-group">
-        <label>Schlagwort</label>
-        <input type="text" id="fSchlagwort" placeholder='z.B. „India trade"'>
-      </div>
-      <div class="adv-group">
-        <label>Reihe / Zeitschrift</label>
-        <input type="text" id="fReihe" placeholder='z.B. „Records of Fort"'>
-      </div>
-      <div class="adv-group">
-        <label>Erscheinungsjahr</label>
-        <div class="year-row">
-          <input type="number" id="fJahrVon" placeholder="von" min="1400" max="2030">
-          <span>–</span>
-          <input type="number" id="fJahrBis" placeholder="bis" min="1400" max="2030">
+    <!-- Bücher-Tab: Erweiterte Suche -->
+    <div id="advToggleRow">
+      <button type="button" class="adv-toggle" onclick="toggleAdv()">▾ Erweiterte Suche</button>
+      <div class="adv-fields" id="advFields">
+        <div class="adv-group">
+          <label>Autor</label>
+          <input type="text" id="fAutor" placeholder='z.B. „Osterhammel"'>
+        </div>
+        <div class="adv-group">
+          <label>Titel</label>
+          <input type="text" id="fTitel" placeholder='z.B. „colonial law"'>
+        </div>
+        <div class="adv-group">
+          <label>Schlagwort</label>
+          <input type="text" id="fSchlagwort" placeholder='z.B. „India trade"'>
+        </div>
+        <div class="adv-group">
+          <label>Reihe / Zeitschrift</label>
+          <input type="text" id="fReihe" placeholder='z.B. „Records of Fort"'>
+        </div>
+        <div class="adv-group">
+          <label>Erscheinungsjahr</label>
+          <div class="year-row">
+            <input type="number" id="fJahrVon" placeholder="von" min="1400" max="2030">
+            <span>–</span>
+            <input type="number" id="fJahrBis" placeholder="bis" min="1400" max="2030">
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="sort-row">
+    <!-- Bücher-Tab: Sortierung -->
+    <div class="sort-row" id="sortRow">
       Sortierung:
       <select id="sortBy">
         <option value="ranking">Relevanz</option>
@@ -382,6 +458,25 @@
         <option value="year_asc">Jahr ↑ (alt → neu)</option>
         <option value="title_asc">Titel A–Z</option>
       </select>
+    </div>
+
+    <!-- Artikel-Tab: Sortierung -->
+    <div class="sort-row" id="oaSortRow" style="display:none">
+      Sortierung:
+      <select id="oaSortBy">
+        <option value="">Relevanz</option>
+        <option value="publication_year:desc">Jahr ↓ (neu → alt)</option>
+        <option value="publication_year:asc">Jahr ↑ (alt → neu)</option>
+        <option value="cited_by_count:desc">Meistzitiert</option>
+      </select>
+    </div>
+
+    <!-- Artikel-Tab: Direkte JSTOR/BASE-Links -->
+    <div class="jstor-bar" id="jstorBar">
+      <span>Direkt suchen in:</span>
+      <button type="button" class="deep-btn deep-btn-jstor" onclick="openJstor()">JSTOR ↗</button>
+      <button type="button" class="deep-btn deep-btn-base"  onclick="openBase()">BASE ↗</button>
+      <span style="font-size:12px;color:#888;margin-left:4px">(öffnet mit dem aktuellen Suchbegriff)</span>
     </div>
   </form>
 </div>
@@ -408,9 +503,10 @@
 </div>
 
 <div class="footer">
-  Daten: <a href="https://www.gbv.de/informationen/Verbund/gvk" target="_blank">GBV Gemeinsamer Verbundkatalog K10plus</a> ·
-  Suche via <a href="https://wikoscope.wiko-berlin.de" target="_blank">Wikoscope</a> (Wissenschaftskolleg Berlin) ·
-  Direktlink zum Vollrecord öffnet den Bibliothekskatalog.
+  <strong>Bücher &amp; Bestände:</strong> <a href="https://www.gbv.de/informationen/Verbund/gvk" target="_blank">GBV K10plus</a> via <a href="https://wikoscope.wiko-berlin.de" target="_blank">Wikoscope</a> (Wissenschaftskolleg Berlin) ·
+  <strong>Aufsätze &amp; Artikel:</strong> <a href="https://openalex.org" target="_blank">OpenAlex</a> (250 Mio. Werke, inkl. JSTOR-indizierte Aufsätze) ·
+  <a href="https://www.base-search.net" target="_blank">BASE</a> (Bielefeld Academic Search Engine) ·
+  <a href="https://www.jstor.org" target="_blank">JSTOR</a>
 </div>
 
 <script>
@@ -418,14 +514,50 @@
 const API     = 'https://lukidaapi.gbv.de/4/user/search';
 const DETAIL  = 'https://wikoscope.wiko-berlin.de/detail?id=';
 const LIMIT   = 20;
+const OA_LIMIT = 20;
 
 let TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
           + '.eyJtbCI6InVzZXIiLCJjbCI6IkJlcmxpbldpa28iLCJkdCI6MTc3NzMwMzc2NX0'
           + '.hsmMSDVIstoP-jwndVJSn2cWIZmXD1coHJVxlLfJKZk';
 
+// LUKIDA-Zustand
 let currentQuery = '';
 let currentStart = 0;
 let totalHits    = 0;
+
+// OpenAlex-Zustand
+let oaQuery = '';
+let oaPage  = 1;
+let oaTotal = 0;
+
+// Aktiver Tab
+let activeTab = 'bib';
+
+// ── Tab-Steuerung ──────────────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('tab-bib').classList.toggle('active',     tab === 'bib');
+  document.getElementById('tab-artikel').classList.toggle('active', tab === 'artikel');
+
+  document.getElementById('advToggleRow').style.display = tab === 'bib'     ? '' : 'none';
+  document.getElementById('sortRow').style.display      = tab === 'bib'     ? '' : 'none';
+  document.getElementById('oaSortRow').style.display    = tab === 'artikel' ? '' : 'none';
+  document.getElementById('jstorBar').classList.toggle('visible', tab === 'artikel');
+
+  if (tab !== 'bib') {
+    document.getElementById('advFields').classList.remove('open');
+    document.querySelector('.adv-toggle').textContent = '▾ Erweiterte Suche';
+  }
+  clearResults();
+}
+
+function clearResults() {
+  document.getElementById('resultsList').innerHTML = '';
+  document.getElementById('statusBar').classList.add('hidden');
+  document.getElementById('emptyState').classList.remove('visible');
+  document.getElementById('pagination').classList.add('hidden');
+  document.getElementById('spellHint').classList.add('hidden');
+}
 
 // ── Token-Refresh ──────────────────────────────────────────────────────────
 async function refreshToken() {
@@ -471,7 +603,6 @@ async function lukidaSearch(query, start, sort) {
   });
   const data = await res.json();
 
-  // Token abgelaufen → refreshen und nochmal
   if (data.status === -1 && data.code === 'apitokenmissing') {
     await refreshToken();
     body.tokens.api = TOKEN;
@@ -483,7 +614,7 @@ async function lukidaSearch(query, start, sort) {
   return data;
 }
 
-// ── Query-Builder ──────────────────────────────────────────────────────────
+// ── Query-Builder (LUKIDA) ─────────────────────────────────────────────────
 function buildQuery() {
   const parts = [];
   const q = document.getElementById('q').value.trim();
@@ -510,7 +641,7 @@ function buildQuery() {
   return parts.join(' ');
 }
 
-// ── Daten-Extraktion ───────────────────────────────────────────────────────
+// ── LUKIDA Daten-Extraktion ────────────────────────────────────────────────
 function groupText(groups, ...labels) {
   const low = labels.map(l => l.toLowerCase());
   for (const g of Object.values(groups)) {
@@ -523,7 +654,6 @@ function groupText(groups, ...labels) {
 }
 
 function onlineLinks(groups) {
-  // Extract URLs from bib_31 (Additional information / online access)
   const links = [];
   for (const g of Object.values(groups)) {
     for (const item of Object.values(g.items || {})) {
@@ -539,28 +669,28 @@ function onlineLinks(groups) {
 function extractRecord(r) {
   const g = r.bibliographic?.groupitems || {};
   return {
-    id:          r.id || '',
-    titel:       groupText(g, 'title', 'titel'),
-    untertitel:  groupText(g, 'part', 'teil'),
-    autor:       groupText(g, 'author', 'autor', 'persons', 'person'),
-    jahr:        r.year || '',
-    format:      (r.format || '').toLowerCase(),
-    reihe:       groupText(g, 'series', 'reihe', 'serial volume'),
-    verlag:      groupText(g, 'published', 'publisher', 'verlag', 'place, publisher, year'),
-    isbn:        groupText(g, 'isbn', 'issn'),
-    abstract:    groupText(g, 'abstract', 'zusammenfassung', 'summary'),
-    sprache:     groupText(g, 'language', 'sprache'),
-    online:      r.online === true,
-    links:       onlineLinks(g),
+    id:         r.id || '',
+    titel:      groupText(g, 'title', 'titel'),
+    untertitel: groupText(g, 'part', 'teil'),
+    autor:      groupText(g, 'author', 'autor', 'persons', 'person'),
+    jahr:       r.year || '',
+    format:     (r.format || '').toLowerCase(),
+    reihe:      groupText(g, 'series', 'reihe', 'serial volume'),
+    verlag:     groupText(g, 'published', 'publisher', 'verlag', 'place, publisher, year'),
+    isbn:       groupText(g, 'isbn', 'issn'),
+    abstract:   groupText(g, 'abstract', 'zusammenfassung', 'summary'),
+    sprache:    groupText(g, 'language', 'sprache'),
+    online:     r.online === true,
+    links:      onlineLinks(g),
   };
 }
 
-// ── Rendering ─────────────────────────────────────────────────────────────
+// ── LUKIDA Rendering ───────────────────────────────────────────────────────
 function badgeHtml(rec) {
   let cls = 'badge-other', label = rec.format || 'Sonstiges';
-  if (rec.format === 'article')     { cls = 'badge-article'; label = 'Aufsatz'; }
-  else if (rec.format === 'book')   { cls = 'badge-book';    label = 'Buch'; }
-  else if (rec.format === 'journal'){ cls = 'badge-journal'; label = 'Zeitschrift'; }
+  if (rec.format === 'article')      { cls = 'badge-article'; label = 'Aufsatz'; }
+  else if (rec.format === 'book')    { cls = 'badge-book';    label = 'Buch'; }
+  else if (rec.format === 'journal') { cls = 'badge-journal'; label = 'Zeitschrift'; }
   return `<span class="badge ${cls}">${label}</span>`
        + (rec.online ? ' <span class="badge badge-online">Online</span>' : '');
 }
@@ -578,27 +708,12 @@ function renderRecords(records) {
   return records.map((r, i) => {
     const rec  = extractRecord(r);
     const href = DETAIL + encodeURIComponent(rec.id);
-    const idx  = currentStart + i + 1;
 
     const abstractHtml = rec.abstract
       ? `<div class="record-abstract" id="abs${i}">${esc(rec.abstract)}</div>
-         <button class="abstract-toggle" onclick="toggleAbstract(${i})">mehr anzeigen</button>`
+         <button class="abstract-toggle" onclick="toggleAbstract('abs${i}',this)">mehr anzeigen</button>`
       : '';
 
-    const linksHtml = rec.links.length
-      ? `<div class="record-links">
-           ${rec.links.slice(0,3).map(l =>
-             `<a href="${esc(l.url)}" target="_blank" class="link-btn">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                  <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
-                </svg>
-                ${esc(l.label || 'Volltext')}</a>`
-           ).join('')}
-         </div>`
-      : '';
-
-    // Build verlag (clean up "In ;" prefix common in article records)
     let verlag = rec.verlag.replace(/^In\s*;\s*/i, 'In: ');
 
     return `
@@ -630,6 +745,113 @@ function renderRecords(records) {
   }).join('');
 }
 
+// ── OpenAlex-Suche ─────────────────────────────────────────────────────────
+async function openAlexSearch(query, page, sort) {
+  const params = new URLSearchParams({
+    search:    query,
+    'per-page': String(OA_LIMIT),
+    page:      String(page),
+    select:    'id,title,authorships,publication_year,primary_location,open_access,doi,type,abstract_inverted_index,cited_by_count',
+  });
+  if (sort) params.set('sort', sort);
+  const res = await fetch(`https://api.openalex.org/works?${params}`);
+  if (!res.ok) throw new Error(`OpenAlex: HTTP ${res.status}`);
+  return res.json();
+}
+
+function reconstructAbstract(inv) {
+  if (!inv || typeof inv !== 'object') return '';
+  const words = [];
+  for (const [word, positions] of Object.entries(inv)) {
+    for (const pos of positions) { words[pos] = word; }
+  }
+  return words.join(' ');
+}
+
+function renderOaRecords(results) {
+  const typeMap = {
+    'article':       ['Aufsatz',     'badge-article'],
+    'book-chapter':  ['Buchkapitel', 'badge-article'],
+    'book':          ['Buch',        'badge-book'],
+    'review':        ['Rezension',   'badge-other'],
+    'preprint':      ['Preprint',    'badge-other'],
+    'dissertation':  ['Dissertation','badge-book'],
+    'dataset':       ['Datensatz',   'badge-other'],
+  };
+
+  return results.map((r, i) => {
+    const title     = r.title || '(kein Titel)';
+    const authors   = (r.authorships || []).slice(0,4)
+                        .map(a => a.author?.display_name).filter(Boolean);
+    const authorStr = authors.length > 3 ? authors.slice(0,3).join(', ') + ' u.a.' : authors.join(', ');
+    const year      = r.publication_year ? String(r.publication_year) : '';
+    const source    = r.primary_location?.source?.display_name || '';
+    const isOA      = r.open_access?.is_oa;
+    const oaUrl     = r.open_access?.oa_url || '';
+    const doi       = r.doi || '';  // full URL like https://doi.org/10.xxxx
+    const doiShort  = doi.replace('https://doi.org/', '');
+    const abstract  = reconstructAbstract(r.abstract_inverted_index);
+    const citations = r.cited_by_count;
+
+    // JSTOR detection: DOI prefix 10.2307 belongs to JSTOR
+    const isJstor   = doi.includes('/10.2307/') || doiShort.startsWith('10.2307/');
+    const jstorUrl  = isJstor ? 'https://www.jstor.org/stable/' + doiShort.replace('10.2307/', '') : '';
+
+    const [typeLabel, typeCls] = typeMap[r.type] || [r.type || 'Sonstiges', 'badge-other'];
+
+    const abstractHtml = abstract
+      ? `<div class="record-abstract" id="oaabs${i}">${esc(abstract)}</div>
+         <button class="abstract-toggle" onclick="toggleAbstract('oaabs${i}',this)">mehr anzeigen</button>`
+      : '';
+
+    const linkIcon = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+      <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+    </svg>`;
+
+    return `
+      <div class="record">
+        <div>
+          ${doi
+            ? `<a href="${esc(doi)}" target="_blank" class="record-title">${esc(title)}</a>`
+            : `<span class="record-title-plain">${esc(title)}</span>`}
+          <span class="record-badges">
+            <span class="badge ${typeCls}">${typeLabel}</span>
+            ${isJstor ? '<span class="badge badge-jstor">JSTOR</span>' : ''}
+            ${isOA    ? '<span class="badge badge-oa">Open Access</span>' : ''}
+          </span>
+        </div>
+        <div class="record-meta">
+          ${authorStr  ? metaItem('Autor ',        authorStr)  : ''}
+          ${year       ? metaItem('Jahr ',         year)       : ''}
+          ${source     ? metaItem('Zeitschrift ',  source)     : ''}
+          ${doiShort   ? metaItem('DOI ',          doiShort)   : ''}
+          ${citations != null && citations > 0 ? metaItem('Zitiert ', String(citations) + '×') : ''}
+        </div>
+        ${abstractHtml}
+        <div class="record-links">
+          ${doi      ? `<a href="${esc(doi)}"      target="_blank" class="link-btn primary">${linkIcon} DOI</a>` : ''}
+          ${isJstor  ? `<a href="${esc(jstorUrl)}" target="_blank" class="link-btn btn-jstor">${linkIcon} JSTOR</a>` : ''}
+          ${isOA && oaUrl && oaUrl !== doi
+            ? `<a href="${esc(oaUrl)}" target="_blank" class="link-btn btn-oa">${linkIcon} Open Access</a>`
+            : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ── JSTOR/BASE-Direktlinks ─────────────────────────────────────────────────
+function openJstor() {
+  const q = document.getElementById('q').value.trim();
+  if (!q) { document.getElementById('q').focus(); return; }
+  window.open('https://www.jstor.org/action/doBasicSearch?Query=' + encodeURIComponent(q), '_blank');
+}
+function openBase() {
+  const q = document.getElementById('q').value.trim();
+  if (!q) { document.getElementById('q').focus(); return; }
+  window.open('https://www.base-search.net/Search/Results?q=' + encodeURIComponent(q) + '&type=1', '_blank');
+}
+
 // ── UI-Steuerung ───────────────────────────────────────────────────────────
 function toggleAdv() {
   const el = document.getElementById('advFields');
@@ -638,9 +860,8 @@ function toggleAdv() {
     el.classList.contains('open') ? '▴ Einfache Suche' : '▾ Erweiterte Suche';
 }
 
-function toggleAbstract(i) {
-  const el  = document.getElementById('abs' + i);
-  const btn = el.nextElementSibling;
+function toggleAbstract(id, btn) {
+  const el = document.getElementById(id);
   if (el.classList.contains('expanded')) {
     el.classList.remove('expanded'); btn.textContent = 'mehr anzeigen';
   } else {
@@ -653,35 +874,30 @@ function setLoading(on) {
   document.getElementById('searchBtn').disabled = on;
 }
 
+// ── LUKIDA Ergebnis-Anzeige ────────────────────────────────────────────────
 function showResults(data, query) {
-  const hits   = data.hits || 0;
-  const recs   = data.data || [];
+  const hits = data.hits || 0;
+  const recs = data.data || [];
 
   document.getElementById('emptyState').classList.toggle('visible', hits === 0);
   document.getElementById('statusBar').classList.toggle('hidden', hits === 0);
   document.getElementById('pagination').classList.toggle('hidden', hits <= LIMIT);
 
-  if (hits === 0) {
-    document.getElementById('resultsList').innerHTML = '';
-    return;
-  }
+  if (hits === 0) { document.getElementById('resultsList').innerHTML = ''; return; }
 
   totalHits = hits;
   const end = Math.min(currentStart + LIMIT, hits);
-
   document.getElementById('statusText').textContent =
-    `${hits.toLocaleString('de-DE')} Treffer · Zeige ${currentStart + 1}–${end}`;
+    `${hits.toLocaleString('de-DE')} Treffer (GBV) · Zeige ${currentStart + 1}–${end}`;
   document.getElementById('statusQuery').textContent = `»${query}«`;
   document.getElementById('resultsList').innerHTML = renderRecords(recs);
 
-  // Pagination
-  const pages    = Math.ceil(hits / LIMIT);
-  const pageNow  = Math.floor(currentStart / LIMIT) + 1;
+  const pages   = Math.ceil(hits / LIMIT);
+  const pageNow = Math.floor(currentStart / LIMIT) + 1;
   document.getElementById('pageInfo').textContent = `Seite ${pageNow} von ${pages}`;
   document.getElementById('btnPrev').disabled = currentStart === 0;
   document.getElementById('btnNext').disabled = end >= hits;
 
-  // Spell suggestion
   const spell = data.spell;
   const hint  = document.getElementById('spellHint');
   if (spell && spell !== query) {
@@ -692,12 +908,43 @@ function showResults(data, query) {
   }
 }
 
+// ── OpenAlex Ergebnis-Anzeige ──────────────────────────────────────────────
+function showOaResults(data, query) {
+  const hits = data.meta?.count || 0;
+  const recs = data.results || [];
+
+  document.getElementById('emptyState').classList.toggle('visible', hits === 0);
+  document.getElementById('statusBar').classList.toggle('hidden', hits === 0);
+
+  if (hits === 0) { document.getElementById('resultsList').innerHTML = ''; return; }
+
+  oaTotal = hits;
+  const start = (oaPage - 1) * OA_LIMIT + 1;
+  const end   = Math.min(oaPage * OA_LIMIT, hits);
+  document.getElementById('statusText').textContent =
+    `${hits.toLocaleString('de-DE')} Treffer (OpenAlex) · Zeige ${start}–${end}`;
+  document.getElementById('statusQuery').textContent = `»${query}«`;
+  document.getElementById('resultsList').innerHTML = renderOaRecords(recs);
+
+  const pages = Math.ceil(hits / OA_LIMIT);
+  document.getElementById('pageInfo').textContent = `Seite ${oaPage} von ${Math.min(pages, 200)}`;
+  document.getElementById('btnPrev').disabled = oaPage <= 1;
+  document.getElementById('btnNext').disabled = oaPage >= pages || oaPage >= 200;
+  document.getElementById('pagination').classList.toggle('hidden', hits <= OA_LIMIT);
+}
+
 function applySpell(suggestion) {
   document.getElementById('q').value = suggestion;
   doSearch();
 }
 
+// ── Haupt-Suchdispatcher ───────────────────────────────────────────────────
 async function doSearch(resetPage = true) {
+  if (activeTab === 'artikel') return doOaSearch(resetPage);
+  return doLukidaSearch(resetPage);
+}
+
+async function doLukidaSearch(resetPage = true) {
   const query = buildQuery();
   if (!query) { document.getElementById('q').focus(); return false; }
 
@@ -705,11 +952,7 @@ async function doSearch(resetPage = true) {
   currentQuery = query;
 
   setLoading(true);
-  document.getElementById('resultsList').innerHTML = '';
-  document.getElementById('statusBar').classList.add('hidden');
-  document.getElementById('emptyState').classList.remove('visible');
-  document.getElementById('pagination').classList.add('hidden');
-  document.getElementById('spellHint').classList.add('hidden');
+  clearResults();
 
   try {
     const sort = document.getElementById('sortBy').value;
@@ -724,10 +967,38 @@ async function doSearch(resetPage = true) {
   return false;
 }
 
+async function doOaSearch(resetPage = true) {
+  const q = document.getElementById('q').value.trim();
+  if (!q) { document.getElementById('q').focus(); return false; }
+
+  if (resetPage) oaPage = 1;
+  oaQuery = q;
+
+  setLoading(true);
+  clearResults();
+
+  try {
+    const sort = document.getElementById('oaSortBy').value;
+    const data = await openAlexSearch(q, oaPage, sort);
+    showOaResults(data, q);
+  } catch (e) {
+    document.getElementById('resultsList').innerHTML =
+      `<div style="padding:20px;color:#c0392b">Fehler: ${esc(e.message)}</div>`;
+  } finally {
+    setLoading(false);
+  }
+  return false;
+}
+
 function changePage(dir) {
-  currentStart = Math.max(0, currentStart + dir * LIMIT);
-  doSearch(false);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (activeTab === 'artikel') {
+    oaPage = Math.max(1, oaPage + dir);
+    doOaSearch(false);
+  } else {
+    currentStart = Math.max(0, currentStart + dir * LIMIT);
+    doLukidaSearch(false);
+  }
 }
 
 // Enter-Key in erweiterten Feldern
